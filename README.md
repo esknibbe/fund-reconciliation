@@ -72,12 +72,11 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-For AI notes, add `GEMINI_API_KEY` to `.streamlit/secrets.toml` or enter a key in the sidebar. Never commit your key to GitHub.
+
 
 ## Limitations
 
 - This is a portfolio project, not a production accounting system.
 - Transactions are matched one to one, so split or combined payments appear as breaks.
 - It assumes a single currency.
-- AI-written notes need human review.
 - Use mock data only. Break rows are sent to Google when AI notes are generated.
