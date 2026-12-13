@@ -1,29 +1,83 @@
 # Fund Accounting Cash & Trade Reconciliation Engine
 
-Python, Pandas, Streamlit and Gemini. All data in this project is mock data.
+A web app that compares an internal fund ledger with a custodian bank statement, identifies the breaks between them and produces an Excel report with audit notes.
 
-## Run it on your computer
-1. Install Python 3.10 or newer.
-2. In this folder: `pip install -r requirements.txt`
-3. `streamlit run app.py`
-4. Click **Load Demo Fund Data**, or upload `internal_ledger.csv` and `custodian_statement.csv`.
+**Live demo:** _paste your .streamlit.app link here_
 
-## Turn on AI notes (optional)
-Create a key at https://aistudio.google.com. Paste it in the sidebar, or create `.streamlit/secrets.toml`:
+## The problem
 
-    GEMINI_API_KEY = "your-key"
+Fund accounting teams need their books to agree with the custodian's records. Checking transactions line by line is slow, and small differences are easy to miss. This project automates the first pass so a reviewer can focus on the exceptions.
 
-Never upload that file to GitHub. Without a key, the app writes rule-based notes.
-Free-tier data may be used by Google, so never send real fund or client data.
+## What it does
 
-## Put it online for your resume
-1. Create a public GitHub repository and upload `app.py`, `requirements.txt` and `README.md`.
-2. Sign in at https://share.streamlit.io with GitHub, create an app, pick the repository and `app.py`.
-3. Under Advanced settings > Secrets, add the `GEMINI_API_KEY` line above.
-4. Deploy, then test the link in a private browser window.
+- **Matches transactions** by trade ID, with a fallback on ticker, trade date and amount for mistyped IDs
+- **Flags breaks** and labels each one by type
+- **Summarizes results** with net cash variance, gross break exposure, match rate and break count
+- **Drafts audit notes** using Google Gemini, with rule-based notes as a backup
+- **Exports to Excel** with Summary, Exceptions and Matched sheets
 
-A public app using your key lets visitors spend your free quota.
+## How it works
 
-## The 10 planted demo breaks
-1 fee difference, 2 penny differences, 2 late settlements, 1 wrong ticker, 1 wrong trade ID,
-1 dividend missing from the ledger, 1 trade missing at the custodian, 1 duplicate booking.
+```mermaid
+flowchart LR
+    A[Ledger CSV] --> C[Clean data]
+    B[Custodian CSV] --> C
+    C --> D[Match transactions]
+    D --> E[Matched trades]
+    D --> F[Breaks]
+    F --> G[Audit notes]
+    E --> H[Excel report]
+    G --> H
+```
+
+## Break types
+
+| Break | Meaning |
+|---|---|
+| Amount, fee or rounding difference | The two records show different cash amounts |
+| Timing or settlement date mismatch | The settlement dates differ |
+| Ticker or quantity mismatch | The security or number of units differs |
+| Trade ID mismatch | Same trade, recorded under different references |
+| Missing in ledger or at custodian | Only one side has the transaction |
+| Duplicate entry | The same trade ID appears more than once on one side |
+
+## Try it
+
+1. Open the live demo.
+2. Click **Load Demo Fund Data**.
+3. Review the **Breaks / Exceptions** tab and click **Generate AI Audit Notes**.
+4. Click **Download Excel report**.
+
+The demo uses mock data with 10 deliberately planted breaks.
+
+## Input format
+
+| Column | Required | Notes |
+|---|---|---|
+| `Trade_ID` | Yes | Reference shared by both systems |
+| `Ticker` | Yes | Security identifier, or `CASH` |
+| `Trade_Date` or `Date` | Yes | For example `2026-11-02` |
+| `Amount` | Yes | Negative for money out |
+| `Settle_Date` | No | Defaults to the trade date |
+| `Quantity` | No | Compared when present in both files |
+
+## Built with
+
+Python, Pandas, Streamlit, openpyxl and the Google Gemini API.
+
+## Run locally
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+For AI notes, add `GEMINI_API_KEY` to `.streamlit/secrets.toml` or enter a key in the sidebar. Never commit your key to GitHub.
+
+## Limitations
+
+- This is a portfolio project, not a production accounting system.
+- Transactions are matched one to one, so split or combined payments appear as breaks.
+- It assumes a single currency.
+- AI-written notes need human review.
+- Use mock data only. Break rows are sent to Google when AI notes are generated.
